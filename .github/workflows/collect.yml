@@ -12,14 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # quiet until the first numbers and the password are in place
       - id: ready
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
         run: |
           if [ -n "$PAGE_PASSWORD" ] && git ls-remote --exit-code --heads origin data > /dev/null; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::not set up yet"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.ready.outputs.ok
         with:
           ref: data
