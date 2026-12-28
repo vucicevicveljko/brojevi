@@ -13,11 +13,19 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      # quiet until the first numbers and the password are in place
+      - id: ready
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: |
+          if [ -n "$PAGE_PASSWORD" ] && git ls-remote --exit-code --heads origin data > /dev/null; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::not set up yet"; fi
       - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok
         with:
           ref: data
           path: data
       - run: node collect.mjs data/data.enc
+        if: steps.ready.outputs.ok
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
@@ -26,6 +34,7 @@ jobs:
           BUFFER_KEY_3: ${{ secrets.BUFFER_KEY_3 }}
       # one commit only: the branch never grows
       - working-directory: data
+        if: steps.ready.outputs.ok
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
