@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moji kanali</title>
+<meta name="claude:search" content="A private statistics dashboard for three video channels. Pick a channel, then a network (YouTube, Instagram, TikTok, Facebook) and see every video with its views, likes, comments, watch time and growth curves. In Serbian; cards and small line charts, light and dark.">
+<style>
+:root { color-scheme:light dark; --page:light-dark(#f4f4f2,#111); --card:light-dark(#fff,#191919); --ink:light-dark(#191919,#efefef);
+  --soft:light-dark(#5f5f5f,#a6a6a6); --line:light-dark(#e2e2de,#303030); --hover:light-dark(#f7f7f5,#202020); --up:light-dark(#00700f,#3ecb52);
+  --youtube:light-dark(#257de0,#338ced); --instagram:light-dark(#f47230,#e76624); --tiktok:light-dark(#00b894,#00a888);
+  --facebook:light-dark(#f2a600,#d28e05); --focus:light-dark(#257de0,#338ced); }
+:root[data-theme=light] { color-scheme:light; } :root[data-theme=dark] { color-scheme:dark; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.45 "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+button { font:inherit; color:inherit; cursor:pointer; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; justify-content:space-between; margin-bottom:14px; }
+h1 { font-size:20px; margin:0; } .soft { color:var(--soft); font-size:13px; }
+#tabs, #nets { display:grid; gap:10px; margin-bottom:12px; }
+#tabs { grid-template-columns:repeat(3,1fr); } #nets { grid-template-columns:repeat(4,1fr); }
+.tab, .net { display:flex; flex-direction:column; align-items:flex-start; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-width:0; }
+.tab[aria-pressed=true], .net[aria-pressed=true] { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+.tab b { display:block; font-size:16px; } .tab strong { font-size:26px; line-height:1.2; }
+.net strong { display:block; font-size:22px; line-height:1.25; }
+.name { display:flex; align-items:center; gap:7px; font-weight:600; }
+.dot { width:10px; height:10px; border-radius:3px; flex:none; }
+.up { color:var(--up); font-weight:600; }
+#tools { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:16px 0 10px; }
+#tools h2 { font-size:17px; margin:0 auto 0 0; }
+select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+.warn { border:1px solid var(--facebook); border-radius:8px; padding:8px 12px; margin:0 0 12px; }
+.video { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; }
+.row { width:100%; border:0; background:none; text-align:left; padding:10px 14px; display:grid; gap:14px; align-items:center;
+  grid-template-columns:96px minmax(170px,1fr) repeat(4,112px) 20px; }
+.row:hover { background:var(--hover); }
+.row img, .noimg { width:96px; height:54px; object-fit:cover; border-radius:6px; background:var(--line); display:block; }
+.title { font-weight:600; overflow-wrap:anywhere; }
+.cell .lab { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--soft); }
+.cell .lab .dot { width:8px; height:8px; } .cell b { font-size:17px; display:block; line-height:1.3; }
+.cell.none b { font-weight:400; font-size:14px; color:var(--soft); }
+.cell .up, .cell .cmp { font-size:12px; } .cell .cmp { color:var(--soft); }
+.arrow { color:var(--soft); transition:transform .15s; } [aria-expanded=true] .arrow { transform:rotate(90deg); }
+.more { border-top:1px solid var(--line); padding:14px; }
+.scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; min-width:820px; }
+th, td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+th:first-child, td:first-child { text-align:left; } th { font-size:12px; color:var(--soft); font-weight:600; }
+a { color:inherit; }
+.charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); gap:16px; margin-top:16px; }
+.chart { position:relative; } .chart svg { display:block; width:100%; height:110px; touch-action:pan-y; }
+.tip { position:absolute; top:22px; pointer-events:none; background:var(--ink); color:var(--card); border-radius:6px; padding:4px 8px; font-size:12px; white-space:nowrap; }
+@media (max-width:900px) {
+  .row { grid-template-columns:96px 1fr 20px; } .row .head { grid-column:2; } .row .arrow { grid-column:3; grid-row:1; }
+  .cells { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; } #nets { grid-template-columns:repeat(2,1fr); }
+}
+@media (min-width:901px) { .cells { display:contents; } }
+@media (max-width:560px) { .cells { grid-template-columns:1fr 1fr; } .tab { padding:10px; } .tab strong { font-size:19px; } .tab b { font-size:14px; } }
+.phone .row { grid-template-columns:minmax(170px,1fr) repeat(4,112px) 20px; }
+@media (max-width:900px) { .phone .row { grid-template-columns:1fr 20px; } .phone .row .head { grid-column:1; } .phone .row .arrow { grid-column:2; } }
+#lock:not([hidden]) { display:grid; gap:12px; max-width:340px; margin:18vh auto 0; padding:0 16px; }
+#pass { font:inherit; font-size:16px; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:11px 12px; width:100%; }
+.keep { display:flex; gap:8px; align-items:center; } #go { background:var(--ink); color:var(--page); border:0; border-radius:8px; padding:12px; font-weight:600; }
+</style>
+</head>
+<body>
+<form id="lock" hidden>
+  <h1>Brojevi</h1>
+  <label for="pass">Lozinka</label>
+  <input id="pass" type="password" autocomplete="current-password" required>
+  <label class="keep"><input id="keep" type="checkbox" checked> Zapamti na ovom uređaju</label>
+  <button id="go">Otključaj</button>
+  <p id="say" class="soft" role="status"></p>
+</form>
+<main id="app">
+  <header><h1>Moji kanali</h1><span class="soft" id="fresh"></span></header>
+  <div id="tabs"></div>
+  <div id="warn"></div>
+  <div id="nets"></div>
+  <div id="tools">
+    <h2 id="count"></h2>
+    <label>Prikaži <select id="kind"><option value="all">sve</option><option value="short">kratke</option><option value="long">duge</option></select></label>
+    <label>Poređaj <select id="sort"><option value="new">najnovije prvo</option><option value="top">najgledanije prvo</option><option value="d7">najveći rast za 7 dana</option></select></label>
+  </div>
+  <div id="list"></div>
+  <p class="soft">YouTube, Instagram i TikTok broje preglede. Za Facebook Buffer daje samo prikaze (koliko puta se video pojavio na ekranu), pa oni nisu u zbiru.
+  „2× uobičajeno” poredi video sa sredinom tvojih ostalih videa iste vrste na istoj mreži. Rast se računa od najbližeg merenja iz tog vremena, a crtica znači da ga još nema.</p>
+</main>
+<script>
+const NETS = { youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook" };
+/* the same file is the page on the computer (file:) and the private phone page, where data.json lies beside it and remote images cannot load */
+const PHONE = location.protocol !== "file:";
+const CLOUD = document.querySelector("meta[name=robots]") !== null;       // the public page with the encrypted file
+const $ = id => document.getElementById(id);
+const state = { channel: null, net: null, open: new Set() };
+try { state.channel = localStorage.getItem("channel"); } catch {}
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "onclick" ? node.onclick = v : node.setAttribute(k, v);
+  node.append(...kids.filter(k => k !== null && k !== undefined));
+  return node;
+}
+function svg(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+const num = x => x === null || x === undefined ? "–" : Math.round(x).toLocaleString("sr-Latn-RS");
+const day = (iso, time) => new Date(iso).toLocaleString("sr-Latn-RS", { timeZone: "Europe/Belgrade", day: "numeric", month: "numeric",
+  ...(time ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
+const clock = s => s === null || s === undefined ? "–" : Math.floor(s / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+const dot = net => el("span", { class: "dot", style: `background:var(--${net})` });
+const main = (net, post) => post && post.n ? (net === "facebook" ? post.n.impressions : post.n.views) ?? null : null;
+const isLong = v => v.length > 180;
+
+function ago(iso) {
+  if (!iso) return "još nema podataka";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? "upravo sada" : m < 60 ? `pre ${m} min` : m < 2880 ? `pre ${Math.round(m / 60)} h` : `pre ${Math.round(m / 1440)} dana`;
+}
+/* sum of the posts that have the number; null when none has it */
+function sum(videos, pick) {
+  const got = videos.map(pick).filter(x => x !== null && x !== undefined);
+  return got.length ? got.reduce((a, b) => a + b, 0) : null;
+}
+const total = (v, only) => sum((only ? [only] : ["youtube", "instagram", "tiktok"]), n => main(n, v.nets[n]));
+const gain = (v, only, d) => sum((only ? [only] : ["youtube", "instagram", "tiktok"]), n => v.nets[n] && v.nets[n][d] ? v.nets[n][d][0] : null);
+
+function usual(channel, net, long) {
+  const all = channel.videos.filter(v => isLong(v) === long).map(v => main(net, v.nets[net])).filter(x => x !== null).sort((a, b) => a - b);
+  if (all.length < 4) return null;
+  const mid = all.length >> 1;
+  return all.length % 2 ? all[mid] : (all[mid - 1] + all[mid]) / 2;
+}
+
+function drawTabs() {
+  $("tabs").replaceChildren(...STATS.channels.map(c => el("button", { class: "tab", "aria-pressed": c.key === state.channel,
+    onclick: () => { state.channel = c.key; state.net = null; state.open.clear(); try { localStorage.setItem("channel", c.key); } catch {} draw(); } },
+    el("b", {}, c.name), el("span", { class: "soft" }, c.sub),
+    el("strong", {}, num(sum(c.videos, v => total(v)))), el("span", { class: "soft" }, "pregleda"))));
+}
+
+function drawNets(c) {
+  $("nets").replaceChildren(...Object.keys(NETS).map(net => {
+    const has = c.videos.filter(v => v.nets[net]);
+    if (!has.length) return el("div", { class: "net" }, el("span", { class: "name" }, dot(net), NETS[net]), el("span", { class: "soft" }, "nema objava"));
+    const week = sum(has, v => v.nets[net].d7 ? v.nets[net].d7[0] : null), one = sum(has, v => v.nets[net].d1 ? v.nets[net].d1[0] : null);
+    const missing = d => has.some(v => v.nets[net].n && !v.nets[net][d]);
+    const latest = net === "youtube" ? c.youtubeAt : has.map(v => v.nets[net]).filter(p => p.n).map(p => p.at).sort().pop();
+    const grow = [one !== null && !missing("d1") ? `+${num(one)} za 24 h` : null, week !== null && !missing("d7") ? `+${num(week)} za 7 dana` : null].filter(Boolean).join(" · ");
+    return el("button", { class: "net", "aria-pressed": state.net === net, onclick: () => { state.net = state.net === net ? null : net; draw(); } },
+      el("span", { class: "name" }, dot(net), NETS[net]),
+      el("strong", {}, num(sum(has, v => main(net, v.nets[net])))),
+      el("span", { class: "soft" }, `${net === "facebook" ? "prikaza" : "pregleda"} · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.likes : null))} lajkova · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.comments : null))} kom.`),
+      grow ? el("div", { class: "up" }, grow) : null,
+      el("div", { class: "soft" }, `podaci: ${ago(latest)}${net === "youtube" && c.subscribers !== null ? ` · ${num(c.subscribers)} pratilaca` : ""}`));
+  }));
+}
+
+function cell(c, v, net) {
+  const post = v.nets[net], n = main(net, post);
+  const box = el("span", { class: "cell" + (n === null ? " none" : "") }, el("span", { class: "lab" }, dot(net), NETS[net]));
+  if (!post) { box.append(el("b", {}, "nije objavljen")); return box; }
+  if (n === null) { box.append(el("b", {}, "čeka podatke")); return box; }
+  box.append(el("b", {}, num(n)));
+  const base = usual(c, net, isLong(v)), times = base ? n / base : null;
+  if (times !== null) box.append(el("span", { class: "cmp" }, (times >= 10 ? Math.round(times) : times.toLocaleString("sr-Latn-RS", { maximumFractionDigits: 1 })) + "× uobičajeno"));
+  return box;
+}
+
+function chart(net, post) {
+  const W = 260, H = 110, pts = post.points.map(p => [+new Date(p[0]), p[1]]);
+  const x0 = pts[0][0], x1 = pts[pts.length - 1][0], top = Math.max(...pts.map(p => p[1]), 1);
+  const X = t => 6 + (t - x0) / (x1 - x0) * (W - 12), Y = n => H - 18 - n / top * (H - 30);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `${NETS[net]}: od ${num(pts[0][1])} do ${num(pts[pts.length - 1][1])}` });
+  s.append(svg("line", { x1: 0, x2: W, y1: H - 18, y2: H - 18, stroke: "var(--line)" }),
+    svg("path", { d: "M" + pts.map(p => X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("L"), fill: "none", stroke: `var(--${net})`, "stroke-width": 2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }));
+  const hair = svg("line", { y1: 8, y2: H - 18, stroke: "var(--soft)", "vector-effect": "non-scaling-stroke", visibility: "hidden" });
+  s.append(hair);
+  const tip = el("div", { class: "tip", hidden: "" });
+  s.onpointermove = e => {
+    const r = s.getBoundingClientRect(), at = (e.clientX - r.left) / r.width * W;
+    const p = pts.reduce((a, b) => Math.abs(X(b[0]) - at) < Math.abs(X(a[0]) - at) ? b : a);
+    hair.setAttribute("x1", X(p[0])); hair.setAttribute("x2", X(p[0])); hair.setAttribute("visibility", "visible");
+    tip.hidden = false; tip.textContent = `${num(p[1])} · ${day(new Date(p[0]).toISOString(), true)}`;
+    tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, X(p[0]) / W * r.width - tip.offsetWidth / 2)) + "px";
+  };
+  s.onpointerleave = () => { hair.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  return el("div", { class: "chart" }, el("span", { class: "name" }, dot(net), NETS[net]), s, tip,
+    el("div", { class: "soft", style: "display:flex;justify-content:space-between" }, el("span", {}, day(post.points[0][0])), el("span", {}, `${num(pts[pts.length - 1][1])}`)));
+}
+
+function details(v) {
+  const heads = ["Mreža", "Pregledi", "Prikazi", "Za 24 h", "Za 7 dana", "Lajkovi", "Komentari", "Deljenja", "Sačuvano", "Prosečno gledanje", "Novi pratioci", "Podaci od"];
+  const body = Object.keys(NETS).filter(net => v.nets[net]).map(net => {
+    const p = v.nets[net], n = p.n || {};
+    const plus = d => p[d] ? "+" + num(p[d][0]) : "–";
+    const watch = n.avg_s ? clock(n.avg_s) + (n.avg_pct ? ` (${Math.round(n.avg_pct)} %)` : v.length ? ` (${Math.round(n.avg_s / v.length * 100)} %)` : "") : "–";
+    const link = el("a", { href: p.url || "#", target: "_blank", rel: "noopener" }, NETS[net]);
+    return el("tr", {}, el("td", {}, el("span", { class: "name" }, dot(net), link)),
+      ...[num(net === "facebook" ? null : n.views), num(n.impressions), plus("d1"), plus("d7"), num(n.likes), num(n.comments), num(n.shares), num(n.saves), watch, num(n.subs), p.n ? ago(p.at) : "čeka podatke"].map(t => el("td", {}, t)));
+  });
+  const curves = Object.keys(NETS).filter(net => v.nets[net] && v.nets[net].points.length > 1);
+  return el("div", { class: "more" },
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...heads.map(h => el("th", {}, h)))), el("tbody", {}, ...body))),
+    curves.length ? el("div", { class: "charts" }, ...curves.map(net => chart(net, v.nets[net]))) : el("p", { class: "soft" }, "Kriva rasta se pojavljuje posle drugog merenja."));
+}
+
+function drawList(c) {
+  const kind = $("kind").value, sort = $("sort").value;
+  let list = c.videos.filter(v => (!state.net || v.nets[state.net]) && (kind === "all" || isLong(v) === (kind === "long")));
+  if (sort === "top") list = [...list].sort((a, b) => (total(b, state.net) ?? -1) - (total(a, state.net) ?? -1));
+  if (sort === "d7") list = [...list].sort((a, b) => (gain(b, state.net, "d7") ?? -1) - (gain(a, state.net, "d7") ?? -1));
+  $("count").textContent = `Videi: ${list.length}${state.net ? " · " + NETS[state.net] : ""}`;
+  $("list").replaceChildren(...list.map(v => {
+    const open = state.open.has(v.key);
+    const head = el("span", { class: "head" }, el("span", { class: "title" }, v.title), el("br"),
+      el("span", { class: "soft" }, `${day(v.published)}${v.length ? " · " + clock(v.length) : ""} · ukupno ${num(total(v))} pregleda`));
+    const image = PHONE && !CLOUD ? null : v.image ? el("img", { src: v.image, alt: "", loading: "lazy" }) : el("span", { class: "noimg" });
+    return el("article", { class: "video" }, el("button", { class: "row", "aria-expanded": open,
+      onclick: () => { open ? state.open.delete(v.key) : state.open.add(v.key); drawList(c); } },
+      ...(image ? [image] : []), head, el("span", { class: "cells" }, ...Object.keys(NETS).map(net => cell(c, v, net))), el("span", { class: "arrow", "aria-hidden": "true" }, "›")),
+      open ? details(v) : null);
+  }));
+}
+
+function draw() {
+  const c = STATS.channels.find(x => x.key === state.channel) || STATS.channels[0];
+  state.channel = c.key;
+  const old = (!PHONE || CLOUD) && Date.now() - new Date(STATS.at) > (CLOUD ? 180 : 40) * 60000;
+  $("fresh").textContent = `osveženo ${ago(STATS.at)}`;
+  const notes = [...(old ? [CLOUD ? "Skupljanje na GitHubu stoji duže od 3 sata." : "Skupljanje stoji duže od 40 minuta. Računar je možda bio ugašen."] : []), ...c.errors];
+  $("warn").replaceChildren(...notes.map(t => el("p", { class: "warn" }, "⚠ " + t)));
+  drawTabs(); drawNets(c); drawList(c);
+}
+
+/* a script tag, not fetch: the page is opened straight from the disk */
+function load() {
+  if (PHONE) {
+    fetch("data.json").then(r => r.json()).then(d => { window.STATS = d; draw(); })
+      .catch(() => { $("fresh").textContent = "Podaci se nisu učitali. Otvori stranicu ponovo."; });
+    return;
+  }
+  const last = window.STATS && STATS.at;
+  const s = el("script", { src: "../work/stats/data.js?" + Date.now() });
+  s.onload = () => { s.remove(); STATS.at !== last ? draw() : $("fresh").textContent = `osveženo ${ago(STATS.at)}`; };
+  s.onerror = () => { s.remove(); if (!window.STATS) $("fresh").textContent = "Još nema podataka: pokreni stats/collect.py."; };
+  document.head.append(s);
+}
+$("kind").onchange = $("sort").onchange = draw;
+
+/* ---- encrypted page: the password makes the key, the key stays on this device only if asked, and cannot be read back out ---- */
+function store(mode, act) {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open("numbers", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("key");
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => { const q = act(r.result.transaction("key", mode).objectStore("key")); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); };
+  });
+}
+async function sealed() {
+  const [user, repo] = [location.hostname.split(".")[0], location.pathname.split("/")[1]];
+  const url = location.hostname.endsWith(".github.io") ? `https://raw.githubusercontent.com/${user}/${repo}/data/data.enc` : "data/data.enc";
+  const r = await fetch(url + "?" + Math.floor(Date.now() / 60000));
+  if (!r.ok) throw new Error("Podaci se nisu učitali. Pokušaj ponovo za minut.");
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function unseal(file, key) {
+  const zip = await crypto.subtle.decrypt({ name: "AES-GCM", iv: file.slice(16, 28) }, key, file.slice(28));
+  window.STATS = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  $("lock").hidden = true; $("app").hidden = false; draw();
+}
+async function enter(event) {
+  event.preventDefault();
+  $("say").textContent = "Otključavam…"; $("go").disabled = true;
+  try {
+    const file = await sealed();
+    const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode($("pass").value), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: file.slice(0, 16), iterations: 600000 }, raw, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    await unseal(file, key);
+    $("pass").value = "";
+    if ($("keep").checked) await store("readwrite", s => s.put(key, "key")).catch(() => {});
+    again(key);
+  } catch (e) { $("say").textContent = e.name === "OperationError" ? "Lozinka nije tačna." : e.message; }
+  $("go").disabled = false;
+}
+const again = key => setInterval(() => document.hidden || sealed().then(f => unseal(f, key)).catch(() => {}), 5 * 60000);
+async function start() {
+  $("app").hidden = true; $("lock").hidden = false; $("lock").onsubmit = enter;
+  const key = await store("readonly", s => s.get("key")).catch(() => null);
+  if (!key) return;
+  $("say").textContent = "Otključavam…";
+  try { await unseal(await sealed(), key); again(key); } catch (e) { $("say").textContent = e.name === "OperationError" ? "Lozinka je promenjena, unesi novu." : e.message; }
+}
+if (PHONE && !CLOUD) document.body.className = "phone";
+if (CLOUD) start(); else { load(); if (!PHONE) setInterval(load, 60000); }
+</script>
+</body>
+</html>

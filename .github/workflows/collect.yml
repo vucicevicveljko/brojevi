@@ -1,0 +1,35 @@
+name: collect
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - run: node collect.mjs data/data.enc
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
+          BUFFER_KEY_1: ${{ secrets.BUFFER_KEY_1 }}
+          BUFFER_KEY_2: ${{ secrets.BUFFER_KEY_2 }}
+          BUFFER_KEY_3: ${{ secrets.BUFFER_KEY_3 }}
+      # one commit only: the branch never grows
+      - working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan fresh
+          git add data.enc
+          git commit -qm data
+          git push -qf origin fresh:data
