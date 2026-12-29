@@ -120,6 +120,8 @@ function ago(iso) {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
   return m < 1 ? "upravo sada" : m < 60 ? `pre ${m} min` : m < 2880 ? `pre ${Math.round(m / 60)} h` : `pre ${Math.round(m / 1440)} dana`;
 }
+/* Buffer asks the networks about once a day, so a new post has no numbers at first */
+const waiting = post => Date.now() - new Date(post.published) < 48 * 3600000 ? "stiže za oko 1 dan" : "mreža još nije poslala";
 /* sum of the posts that have the number; null when none has it */
 function sum(videos, pick) {
   const got = videos.map(pick).filter(x => x !== null && x !== undefined);
@@ -154,8 +156,9 @@ function drawNets(c) {
       el("span", { class: "name" }, dot(net), NETS[net]),
       el("strong", {}, num(sum(has, v => main(net, v.nets[net])))),
       el("span", { class: "soft" }, `${net === "facebook" ? "prikaza" : "pregleda"} · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.likes : null))} lajkova · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.comments : null))} kom.`),
+      net === "youtube" && Number.isFinite(c.subscribers) ? el("div", {}, el("b", {}, num(c.subscribers)), " pratilaca") : null,
       grow ? el("div", { class: "up" }, grow) : null,
-      el("div", { class: "soft" }, `podaci: ${ago(latest)}${net === "youtube" && c.subscribers !== null ? ` · ${num(c.subscribers)} pratilaca` : ""}`));
+      el("div", { class: "soft" }, `podaci: ${ago(latest)}`));
   }));
 }
 
@@ -163,7 +166,7 @@ function cell(c, v, net) {
   const post = v.nets[net], n = main(net, post);
   const box = el("span", { class: "cell" + (n === null ? " none" : "") }, el("span", { class: "lab" }, dot(net), NETS[net]));
   if (!post) { box.append(el("b", {}, "nije objavljen")); return box; }
-  if (n === null) { box.append(el("b", {}, "čeka podatke")); return box; }
+  if (n === null) { box.append(el("b", {}, waiting(post))); return box; }
   box.append(el("b", {}, num(n)));
   const base = usual(c, net, isLong(v)), times = base ? n / base : null;
   if (times !== null) box.append(el("span", { class: "cmp" }, (times >= 10 ? Math.round(times) : times.toLocaleString("sr-Latn-RS", { maximumFractionDigits: 1 })) + "× uobičajeno"));
@@ -200,7 +203,7 @@ function details(v) {
     const watch = n.avg_s ? clock(n.avg_s) + (n.avg_pct ? ` (${Math.round(n.avg_pct)} %)` : v.length ? ` (${Math.round(n.avg_s / v.length * 100)} %)` : "") : "–";
     const link = el("a", { href: p.url || "#", target: "_blank", rel: "noopener" }, NETS[net]);
     return el("tr", {}, el("td", {}, el("span", { class: "name" }, dot(net), link)),
-      ...[num(net === "facebook" ? null : n.views), num(n.impressions), plus("d1"), plus("d7"), num(n.likes), num(n.comments), num(n.shares), num(n.saves), watch, num(n.subs), p.n ? ago(p.at) : "čeka podatke"].map(t => el("td", {}, t)));
+      ...[num(net === "facebook" ? null : n.views), num(n.impressions), plus("d1"), plus("d7"), num(n.likes), num(n.comments), num(n.shares), num(n.saves), watch, num(n.subs), p.n ? ago(p.at) : waiting(p)].map(t => el("td", {}, t)));
   });
   const curves = Object.keys(NETS).filter(net => v.nets[net] && v.nets[net].points.length > 1);
   return el("div", { class: "more" },
