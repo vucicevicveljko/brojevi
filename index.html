@@ -144,6 +144,13 @@ function drawTabs() {
     el("strong", {}, num(sum(c.videos, v => total(v)))), el("span", { class: "soft" }, "pregleda"))));
 }
 
+/* YouTube is counted by itself; the other networks are written down by hand, so their day is shown */
+function fans(c, net) {
+  const [n, on] = net === "youtube" ? [c.subscribers] : (c.followers || {})[net] || [];
+  if (!Number.isFinite(n)) return null;
+  return el("div", {}, el("b", {}, num(n)), " pratilaca", on ? el("span", { class: "soft" }, ` · ${+on.slice(8, 10)}. ${+on.slice(5, 7)}.`) : null);
+}
+
 function drawNets(c) {
   $("nets").replaceChildren(...Object.keys(NETS).map(net => {
     const has = c.videos.filter(v => v.nets[net]);
@@ -156,7 +163,7 @@ function drawNets(c) {
       el("span", { class: "name" }, dot(net), NETS[net]),
       el("strong", {}, num(sum(has, v => main(net, v.nets[net])))),
       el("span", { class: "soft" }, `${net === "facebook" ? "prikaza" : "pregleda"} · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.likes : null))} lajkova · ${num(sum(has, v => v.nets[net].n ? v.nets[net].n.comments : null))} kom.`),
-      net === "youtube" && Number.isFinite(c.subscribers) ? el("div", {}, el("b", {}, num(c.subscribers)), " pratilaca") : null,
+      fans(c, net),
       grow ? el("div", { class: "up" }, grow) : null,
       el("div", { class: "soft" }, `podaci: ${ago(latest)}`));
   }));

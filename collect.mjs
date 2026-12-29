@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { open, seal } from './crypt.mjs';
 
-const FILE = process.argv[2], { PAGE_PASSWORD, YOUTUBE_KEY } = process.env;
+const FILE = process.argv[2], { PAGE_PASSWORD, YOUTUBE_KEY, FOLLOWERS } = process.env;
 const NOW = new Date(), HOUR = 3600e3, DAY = 24 * HOUR;
 const POSTS = `query($o:OrganizationId!, $after:String){ posts(first: 100, after: $after, input:{organizationId:$o,
   filter:{status:[sent]}, sort:[{field:dueAt, direction:desc}]}){
@@ -101,8 +101,12 @@ function put(channel, keys, e) {
 }
 
 const { salt, value: state } = await open(fs.readFileSync(FILE), PAGE_PASSWORD);  // a wrong password stops here, before any change
+// follower counts no source gives, written by hand: {"channel key": {"network": [count, "day"]}}
+let byHand = {}, badHand = false;
+try { byHand = JSON.parse(FOLLOWERS || '{}'); } catch { badHand = true; }
 await Promise.all(state.channels.map(async (c, i) => {
-  const errors = [];
+  const errors = badHand ? ['Pratioci: neispravan upis'] : [];
+  c.followers = { ...c.followers, ...byHand[c.key] };
   const due = NOW - new Date(c.bufferAt || 0) > 55 * 60e3;
   const [tube, posts] = await Promise.allSettled([uploads(c.youtube), due ? sent(process.env[`BUFFER_KEY_${i + 1}`]) : null]);
   if (tube.status === 'fulfilled') {

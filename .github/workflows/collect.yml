@@ -32,6 +32,7 @@ jobs:
           BUFFER_KEY_1: ${{ secrets.BUFFER_KEY_1 }}
           BUFFER_KEY_2: ${{ secrets.BUFFER_KEY_2 }}
           BUFFER_KEY_3: ${{ secrets.BUFFER_KEY_3 }}
+          FOLLOWERS: ${{ secrets.FOLLOWERS }}
       # one commit only: the branch never grows
       - working-directory: data
         if: steps.ready.outputs.ok
